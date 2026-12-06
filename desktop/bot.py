@@ -239,7 +239,12 @@ class Gemini:
         from playwright.sync_api import sync_playwright
         self.pw = sync_playwright().start()
         self.ctx = self.pw.chromium.launch_persistent_context(
-            str(ROOT / 'browser_profile'), executable_path=str(find_chrome()), headless=self.headless, accept_downloads=True,
+            str(ROOT / 'browser_profile'),
+            executable_path=str(find_chrome()),
+            headless=self.headless,
+            accept_downloads=True,
+            args=['--disable-blink-features=AutomationControlled'],
+            ignore_default_args=['--enable-automation'],
             viewport={'width': 1440, 'height': 1000})
         self.page = self.ctx.pages[0] if self.ctx.pages else self.ctx.new_page()
         self.page.goto('https://gemini.google.com/app', timeout=60000)
@@ -250,7 +255,7 @@ class Gemini:
         if chat_url and not re.fullmatch(r'https://gemini\.google\.com/app/[A-Za-z0-9_-]+', chat_url):
             raise RuntimeError('Invalid saved Gemini conversation URL.')
         self.page.goto(chat_url or 'https://gemini.google.com/app', timeout=60000)
-        editor = self.page.locator("rich-textarea [contenteditable='true'], div.ql-editor[contenteditable='true']").first
+        editor = self.page.locator("rich-textarea [contenteditable='true'], div.ql-editor[contenteditable='true'], div[role='textbox'][contenteditable='true']").first
         editor.wait_for(state='visible', timeout=45000)
         responses = self.page.locator('model-response')
         before = responses.count()
@@ -502,7 +507,7 @@ def login_gemini():
 
 def verify_browser(browser):
     browser.start()
-    browser.page.locator("rich-textarea [contenteditable='true'], div.ql-editor[contenteditable='true']").first.wait_for(state='visible', timeout=45000)
+    browser.page.locator("rich-textarea [contenteditable='true'], div.ql-editor[contenteditable='true'], div[role='textbox'][contenteditable='true']").first.wait_for(state='visible', timeout=45000)
 
 
 def initialize_inbox(c):

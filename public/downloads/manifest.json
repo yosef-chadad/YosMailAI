@@ -1,0 +1,45 @@
+{
+  "version": "1.6.0",
+  "format": "sfx-dark-wizard",
+  "name": "YosMailAI-Setup.exe",
+  "bytes": 56174041,
+  "sha256": "d103b71cbd15acf7e78a822ef33c5bac422d2cb8730b3b98c82789203186cee6",
+  "crc32": 1738872452,
+  "parts": [
+    {
+      "name": "YosMailAI.part1",
+      "bytes": 8388608,
+      "sha256": "7747b12a015b6da257ba319c743f0eff351ae7e644ae9305eaa814e35eb49509"
+    },
+    {
+      "name": "YosMailAI.part2",
+      "bytes": 8388608,
+      "sha256": "ccd803e9e4e91a15414b54f214e22682e0fd07b7a26a484c1c955967bc8b1200"
+    },
+    {
+      "name": "YosMailAI.part3",
+      "bytes": 8388608,
+      "sha256": "1cebaf008f2fb17698f10bfda8e2d8d43ae31e7514dfeb08ccb183d6ed4f81eb"
+    },
+    {
+      "name": "YosMailAI.part4",
+      "bytes": 8388608,
+      "sha256": "83544c56ca92347930cae0a809ddc1ca79c4aeda488d301ede23fe060cf35f0c"
+    },
+    {
+      "name": "YosMailAI.part5",
+      "bytes": 8388608,
+      "sha256": "33986a127fb409cc57331b89d8d808159e2fb9c568c37681c7037f8e1a1fa2ee"
+    },
+    {
+      "name": "YosMailAI.part6",
+      "bytes": 8388608,
+      "sha256": "e3510fcc9659f2033c9859c9f88ef36b8ffafa03970492935ddc5c2ac2fa5555"
+    },
+    {
+      "name": "YosMailAI.part7",
+      "bytes": 5842393,
+      "sha256": "beb6107c5afa0351b090acb23198972b223057c5d48c06f9afa4bf932122e6dd"
+    }
+  ]
+}

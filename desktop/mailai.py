@@ -3,6 +3,11 @@ from pathlib import Path
 from email.utils import parseaddr
 import argparse,ctypes,hashlib,json,logging,os,re,sqlite3,ssl,sys,time,subprocess,urllib.request,uuid
 from logging.handlers import RotatingFileHandler
+
+_APP_DIR = str(Path(__file__).resolve().parent)
+if _APP_DIR not in sys.path:
+    sys.path.insert(0, _APP_DIR)
+
 DATA=Path(os.environ['MAILAI_DATA']) if os.environ.get('MAILAI_DATA') else Path(os.environ.get('LOCALAPPDATA',Path.home()))/'MailAI'/'Data'
 def decrypt_config(path):
  class Blob(ctypes.Structure):_fields_=[('size',ctypes.c_uint32),('data',ctypes.POINTER(ctypes.c_ubyte))]
@@ -66,7 +71,7 @@ def wait_for_browser_login(engine):
  profile=DATA/'browser_profile';profile.mkdir(parents=True,exist_ok=True)
  portfile=profile/'DevToolsActivePort'
  portfile.unlink(missing_ok=True)
- child=subprocess.Popen([str(engine.find_chrome()),'--user-data-dir='+str(profile),'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--no-first-run','https://gemini.google.com/app'])
+ child=subprocess.Popen([str(engine.find_chrome()),'--user-data-dir='+str(profile),'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--disable-blink-features=AutomationControlled','--no-first-run','https://gemini.google.com/app'])
  deadline=time.monotonic()+600;browser=None
  with sync_playwright() as pw:
   while time.monotonic()<deadline:
@@ -81,7 +86,7 @@ def wait_for_browser_login(engine):
     for context in browser.contexts:
      for page in context.pages:
       if page.url.startswith('https://gemini.google.com/'):
-       try:ready=page.locator("rich-textarea [contenteditable='true'], div.ql-editor[contenteditable='true']").first.is_visible()
+       try:ready=page.locator("rich-textarea [contenteditable='true'], div.ql-editor[contenteditable='true'], div[role='textbox'][contenteditable='true']").first.is_visible()
        except Exception:ready=False
        if ready and any(c.get('name') in ('SID','__Secure-1PSID','__Secure-3PSID') and c.get('value') for c in context.cookies('https://gemini.google.com')):
         browser.close()
@@ -112,7 +117,11 @@ def main():
   elif args.run:
    with engine.SingleInstance():engine.run(config)
  except Exception as exc:
-  if sys.stdout:print('ERROR:'+type(exc).__name__)
+  try:
+   logging.getLogger('bot').exception('MailAI CLI failed: %s', exc)
+  except Exception:
+   pass
+  if sys.stdout:print('ERROR:'+type(exc).__name__+': '+str(exc))
   return 1
  return 0
 if __name__=='__main__':raise SystemExit(main())

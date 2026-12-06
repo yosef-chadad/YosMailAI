@@ -1,43 +1,971 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCheck,
+  Code2,
+  Copy,
+  Download,
+  ExternalLink,
+  FileArchive,
+  HardDrive,
+  Inbox,
+  KeyRound,
+  LockKeyhole,
+  Mail,
+  Menu,
+  MessageCircle,
+  Monitor,
+  Play,
+  RefreshCw,
+  Send,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-react";
+import {
+  downloadPersonalBot,
+  downloadStandaloneWizard,
+  getManifest,
+  type Manifest,
+} from "./download";
+import { TechDotWaveCanvas } from "./components/TechDotWaveCanvas";
+import { YosMailLogo } from "./components/YosMailLogo";
+import { SnapSweepHeadline } from "./components/SnapSweepHeadline";
+import { VenomActionButton } from "./components/VenomActionButton";
+import { GooeyWizardButton } from "./components/GooeyWizardButton";
+import { RadialShareMenu } from "./components/RadialShareMenu";
 
-import {useEffect,useRef,useState} from "react";
-import {ArrowDownLeft,ArrowLeft,ArrowUpLeft,Check,CheckCheck,Copy,Download,ExternalLink,FileArchive,HardDrive,Code2,Inbox,KeyRound,Laptop,LockKeyhole,Mail,Menu,MessageCircle,Monitor,Play,RefreshCw,Send,Settings2,ShieldCheck,Sparkles,X} from "lucide-react";
-import {getManifest,downloadPersonalBot,type Manifest} from "./download";
-const examples=[
- {label:"לתכנן את היום",subject:"עושים קצת סדר ביום",question:"יש לי יום עמוס. תעזור לי לבחור מה לעשות קודם.",answer:"בשמחה. נתחיל במשימה החשובה ביותר, נקדיש לה זמן רצוף, ונשאיר מרווח קטן בין שאר המשימות.",lines:["קודם — מה שחייב לקרות היום.","אחר כך — משימה אחת בכל פעם."]},
- {label:"לנסח הודעה",subject:"כשהמילים לא מסתדרות",question:"תנסח לי הודעת תודה קצרה על העזרה בפרויקט.",answer:"תודה רבה על העזרה בפרויקט! הזמן, המחשבה וההשקעה שלך עשו הבדל גדול. שמחתי לעבוד יחד.",lines:["אפשר להמשיך: ״תעשה את זה קצת יותר אישי״.","אותה שיחה. באותה תיבה."]},
- {label:"להבין נושא",subject:"שאלה קטנה, תשובה ברורה",question:"תסביר לי בקצרה מה ההבדל בין RAM לאחסון.",answer:"RAM הוא שולחן העבודה הזמני של המחשב. האחסון הוא הארון שבו הקבצים נשמרים גם כשמכבים אותו.",lines:["יותר RAM — יותר מקום לעבוד במקביל.","יותר אחסון — יותר מקום לשמור קבצים."]}
+const GITHUB_REPO_URL = "https://github.com/yosef-chadad/mailai";
+const GITHUB_PROFILE_URL = "https://github.com/yosef-chadad";
+const SITE_URL = "https://yosmailai.vercel.app";
+
+const EXAMPLES = [
+  {
+    label: "לתכנן את היום",
+    subject: "עושים קצת סדר ביום",
+    question: "יש לי יום עמוס. תעזור לי לבחור מה לעשות קודם.",
+    answer:
+      "בשמחה. נתחיל במשימה החשובה ביותר, נקדיש לה זמן רצוף, ונשאיר מרווח קטן בין שאר המשימות.",
+    lines: ["קודם — מה שחייב לקרות היום.", "אחר כך — משימה אחת בכל פעם."],
+  },
+  {
+    label: "לנסח הודעה",
+    subject: "כשהמילים לא מסתדרות",
+    question: "תנסח לי הודעת תודה קצרה על העזרה בפרויקט.",
+    answer:
+      "תודה רבה על העזרה בפרויקט! הזמן, המחשבה וההשקעה שלך עשו הבדל גדול. שמחתי לעבוד יחד.",
+    lines: ["אפשר להמשיך: ״תעשה את זה קצת יותר אישי״.", "אותה שיחה. באותה תיבה."],
+  },
+  {
+    label: "להבין נושא",
+    subject: "שאלה קטנה, תשובה ברורה",
+    question: "תסביר לי בקצרה מה ההבדל בין RAM לאחסון.",
+    answer:
+      "RAM הוא שולחן העבודה הזמני של המחשב. האחסון הוא הארון שבו הקבצים נשמרים גם כשמכבים אותו.",
+    lines: ["יותר RAM — יותר מקום לעבוד במקביל.", "יותר אחסון — יותר מקום לשמור קבצים."],
+  },
 ];
-function Mark({small=false}:{small?:boolean}){return <span className={`mailai-mark ${small?"small":""}`} aria-hidden="true"><Mail size={small?17:23}/><i><Sparkles size={small?8:10}/></i></span>}
-function WindowsMark(){return <span className="windows-mark" aria-hidden="true"><i/><i/><i/><i/></span>}
-const sizeLabel=(n:number)=>(n/1024/1024).toFixed(1)+" MB";
-export default function Home(){
- const[menu,setMenu]=useState(false),[code,setCode]=useState("2468"),[stage,setStage]=useState(1),[example,setExample]=useState(0),[thinking,setThinking]=useState(false),[preview,setPreview]=useState(0),[auto,setAuto]=useState(true),[manifest,setManifest]=useState<Manifest|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[copied,setCopied]=useState(false),[progress,setProgress]=useState(0);
- const[activation,setActivation]=useState<"code"|"sender">("code"),[sender,setSender]=useState(""),[botEmail,setBotEmail]=useState(""),[requested,setRequested]=useState(false);
- const creator=useRef<HTMLElement>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),mounted=useRef(true);
- useEffect(()=>{mounted.current=true;getManifest().then(m=>{if(mounted.current)setManifest(m as Manifest)}).catch(()=>{});return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current)}},[]);
- function create(){creator.current?.scrollIntoView({behavior:"smooth",block:"start"});setMenu(false)}
- function demo(i:number){setExample(i);setThinking(true);if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>setThinking(false),1300)}
- function random(){const n=new Uint32Array(1);crypto.getRandomValues(n);setCode(String(n[0]%10000).padStart(4,"0"));setError("")}
- const validEmail=(value:string)=>value.length<=254&&/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}$/.test(value.trim());
- function nextActivation(){if(activation==="code"&&!/^[0-9]{4}$/.test(code)){setError("בחר קוד אישי שמורכב מארבע ספרות.");return}if(activation==="sender"&&!validEmail(sender)){setError("הזן כתובת שולח מורשית תקינה.");return}setError("");setStage(2)}
- async function prepare(){if(!validEmail(botEmail)){setError("הזן כתובת תקינה למייל שישמש את הבוט.");return}setError("");setBusy(true);try{const info=await getManifest();setManifest(info);setStage(3);setRequested(false)}catch{setError("ההורדה מתעדכנת כרגע. אפשר לנסות שוב בעוד רגע.")}finally{setBusy(false)}}
- async function download(){if(busy)return;setError("");setBusy(true);setRequested(false);setProgress(0);try{await downloadPersonalBot({activation_mode:activation,trigger_code:code,address:botEmail,allowed_sender:sender},setProgress);setRequested(true)}catch{setError("ההורדה לא הושלמה או שבדיקת הקובץ נכשלה. נסה שוב.")}finally{setBusy(false)}}
- async function copy(){try{await navigator.clipboard.writeText(`תעזור לי לתכנן את היום.${activation==="code"?" "+code:""}`);setCopied(true);setTimeout(()=>setCopied(false),2200)}catch{setError("אפשר לסמן ולהעתיק את הודעת הדוגמה.")}}
- const filename=activation==="sender"?"MailAI-Personal.exe":`MailAI-${code}.exe`;
- const current=examples[example],display=/^[0-9]{4}$/.test(code)?code:"2468";
- return <><a className="skip-link" href="#main">דילוג לתוכן</a>
- <header className="site-header"><div className="container header-inner"><a href="#" className="brand mail-brand" aria-label="MailAI — חזרה להתחלה"><Mark/><span dir="ltr">MailAI<span className="brand-period">.</span><small>הבינה שלך. בתיבה שלך.</small></span></a><nav className={`main-nav ${menu?"open":""}`} aria-label="ניווט ראשי"><a href="#how" onClick={()=>setMenu(false)}>איך זה עובד</a><a href="#features" onClick={()=>setMenu(false)}>למה MailAI</a><a href="#faq" onClick={()=>setMenu(false)}>שאלות ותשובות</a></nav><div className="header-actions"><button className="header-create" onClick={create}>הבוט האישי שלי <ArrowUpLeft size={14}/></button><a className="header-github" href="https://github.com/yosef-chadad/mailai" target="_blank" rel="noopener noreferrer" aria-label="עמוד GitHub של Yos! (נפתח בחלון חדש)"><Code2 size={16}/><span>GitHub</span><ArrowUpLeft size={12}/></a><button className="icon-button menu-toggle" aria-expanded={menu} aria-label={menu?"סגירת תפריט":"פתיחת תפריט"} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div></div></header>
- <main id="main"><section className="container hero mail-hero"><div className="hero-copy"><div className="eyebrow"><span className="status-dot"/>הרגל מוכר. אפשרויות חדשות.</div><h1>ה־AI שלך.<br/><span>עכשיו גם במייל.</span></h1><p className="hero-intro">בוחרים קוד אישי או שולח מורשה, ומקבלים תשובות חכמות — ישר מתיבת המייל. ההגדרות באתר. הבוט במחשב שלך.</p><div className="hero-actions"><button className="button primary" onClick={create}>בונים את הבוט שלי <ArrowDownLeft size={19}/></button><a className="text-button" href="#how"><span className="play-circle"><Play size={11} fill="currentColor"/></span>איך זה עובד?</a></div><div className="hero-footnote"><Monitor size={14}/>רץ במחשב שלך. הסיסמאות נשארות אצלך.</div></div>
- <div className="mail-hero-stage"><span className="mail-orbit one"/><span className="mail-orbit two"/><span className="stage-coordinate" aria-hidden="true">01 / INTELLIGENCE, DELIVERED.</span><div className="inbox-window"><div className="inbox-top"><div><Mark small/><b>MailAI</b></div><span aria-hidden="true"><i/><i/><i/></span></div><div className="inbox-toolbar"><Inbox size={14}/><span>תיבת הרעיונות שלך</span><small>דוגמה לשיחה</small></div><div className="inbox-question"><div className="mail-avatar mint-avatar">י</div><div><span className="message-meta">אתה <small>עכשיו</small></span><h3>{current.subject}</h3><p>{current.question} {activation==="code"&&<b className="code-inline">{display}</b>}</p></div></div><div className="inbox-answer" aria-live="polite"><div className="answer-author"><span><Sparkles size={15}/></span><b>MailAI</b><small>{thinking?"חושב על זה...":"יש תשובה בתיבה"}</small>{!thinking&&<CheckCheck size={13}/>}</div>{thinking?<div className="thinking-lines"><i/><i/><i/></div>:<><p>{current.answer}</p><ul>{current.lines.map(line=><li key={line}><span/>{line}</li>)}</ul></>}</div><div className="inbox-compose"><span>ממשיכים מאיפה שעצרת...</span><span className="compose-send"><Send size={12}/></span></div></div><div className="hero-delivered"><span><Check size={12}/></span>חיבור קטן. שיחה מתמשכת.</div><div className="hero-private"><LockKeyhole size={13}/>הבוט פועל אצלך במחשב</div><div className="demo-choices" aria-label="בחירת דוגמה">{examples.map((ex,i)=><button key={ex.label} aria-pressed={example===i} className={example===i?"active":""} onClick={()=>demo(i)}>{ex.label}</button>)}</div></div></section>
- <div className="container intro-strip mail-strip"><span className="strip-label" dir="ltr">A FAMILIAR INBOX. A NEW POSSIBILITY.</span><div><Mail size={17}/><span>Gmail</span><i>+</i><Sparkles size={17}/><span>Gemini</span></div><div><WindowsMark/>Windows</div><div><HardDrive size={17}/>על המחשב שלך</div></div>
- <section id="how" className="container how-section"><div className="section-heading"><div><span className="section-index">01 / מהרעיון לתיבה</span><h2>שלושה צעדים קטנים.<br/><span>ומישהו עוזר לך במייל.</span></h2></div><p className="section-aside">בלי לבנות שרת. בלי לפתוח עוד ממשק בכל שאלה.<br/>מחברים פעם אחת, ומשם פשוט שולחים מייל.</p></div><div className="setup-steps"><article><span className="step-icon"><KeyRound size={23}/></span><small>01</small><h3>בוחרים איך להפעיל</h3><p>קוד אישי בכל הודעה, או הפעלה רק ממייל מסוים ללא קוד. אתה בוחר מי מפעיל את הבוט.</p><span className="step-example">קוד או מייל</span></article><article><span className="step-icon"><Laptop size={24}/></span><small>02</small><h3>מגדירים את מייל הבוט</h3><p>מזינים באתר את כתובת Gmail שתשמש את הבוט. הכתובת והעדפות ההפעלה ייכללו בחבילה האישית שלך.</p><span className="step-label"><Mail size={12}/>ההגדרות כבר מחכות בקובץ</span></article><article><span className="step-icon"><Send size={23}/></span><small>03</small><h3>מורידים ומתחברים</h3><p>פותחים EXE יחיד, מחברים את המייל ואת Gemini. רק אחרי שהחיבורים אושרו לוחצים ״התקן והפעל״.</p><span className="step-label"><span className="status-dot"/>מוכן לשאלות חדשות</span></article></div></section>
- <section id="create" ref={creator} className="creator-section"><div className="container"><div className="section-heading"><div><span className="section-index">02 / עושים את זה שלך</span><h2>הבוט שלך.<br/><span>מתחילים בדרך שלך.</span></h2></div><p className="section-aside">שיטת הפעלה ומייל — בוחרים כאן.<br/>סיסמת אפליקציה והתחברות — רק במחשב שלך.</p></div><div className="creator-layout"><div className="builder-panel"><div className="builder-steps" aria-label="שלבי הכנת הבוט">{["הפעלה","מייל הבוט","הורדה"].map((text,i)=><span className={stage===i+1?"current":stage>i+1?"complete":""} key={text}><b>{stage>i+1?<Check size={12}/>:i+1}</b>{text}</span>)}</div>
- {stage===1&&<div className="builder-content"><span className="builder-kicker">הבוט עונה כשאתה בוחר.</span><h3>איך תרצה להפעיל אותו?</h3><p>בחר קוד להפעלה מכל כתובת, או כתובת אחת שמותר לה לפנות לבוט ללא קוד.</p><fieldset className="activation-options"><legend className="sr-only">שיטת הפעלת הבוט</legend><label className={activation==="code"?"mode-card selected":"mode-card"}><input type="radio" name="activation" checked={activation==="code"} onChange={()=>{setActivation("code");setError("")}}/><span><b>עם קוד אישי</b><small>מוסיפים קוד לכל הודעה</small></span><KeyRound size={19}/></label><label className={activation==="sender"?"mode-card selected":"mode-card"}><input type="radio" name="activation" checked={activation==="sender"} onChange={()=>{setActivation("sender");setError("")}}/><span><b>רק ממייל מסוים</b><small>ללא קוד, רק מהשולח שתבחר</small></span><Mail size={19}/></label></fieldset>{activation==="code"?<><label className="code-label" htmlFor="personal-code">הקוד האישי שלי</label><div className="code-entry"><input id="personal-code" value={code} onChange={e=>{setCode(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setError("")}} dir="ltr" inputMode="numeric" maxLength={4} autoComplete="off"/><button className="icon-button" onClick={random} aria-label="בחירת קוד אקראי"><RefreshCw size={17}/></button></div><p className="code-hint">ארבע ספרות. גם קוד שמתחיל ב־0 עובד.</p></>:<><label className="code-label" htmlFor="allowed-sender">מאיזה מייל מותר להפעיל את הבוט?</label><input className="web-email" type="email" id="allowed-sender" dir="ltr" autoComplete="email" placeholder="yourname@gmail.com" value={sender} onChange={e=>{setSender(e.target.value);setError("")}}/><p className="code-hint">הבוט יענה רק להודעות מכתובת זו, בלי לבקש קוד.</p></>}<button className="button primary builder-primary" onClick={nextActivation}>המשך למייל הבוט <ArrowLeft size={17}/></button></div>}
- {stage===2&&<div className="builder-content"><span className="builder-kicker">התיבה שתהפוך לעוזר שלך.</span><h3>באיזה מייל הבוט ישתמש?</h3><p>כתובת Gmail שאליה יישלחו הבקשות וממנה יישלחו התשובות. הסיסמאות יוזנו רק במחשב.</p><label className="code-label" htmlFor="bot-email">כתובת המייל של הבוט</label><input id="bot-email" className="web-email" type="email" dir="ltr" autoComplete="email" placeholder="yourbot@gmail.com" value={botEmail} onChange={e=>{setBotEmail(e.target.value);setError("")}}/><div className="setup-summary"><ShieldCheck size={15}/><span>{activation==="code"?<>הפעלה בקוד <b dir="ltr">{code}</b></>:<>שולח מורשה: <b dir="ltr">{sender}</b></>}</span></div><button className="button primary builder-primary" onClick={prepare} disabled={busy}>{busy?"מכין את ההורדה...":<>המשך להורדה <ArrowLeft size={17}/></>}</button><button className="builder-back text-button" onClick={()=>{setStage(1);setError("")}} disabled={busy}>חזרה לשיטת ההפעלה</button><div className="builder-reassurance"><LockKeyhole size={13}/>אין צורך להזין סיסמת חשבון באתר.</div></div>}
- {stage===3&&<div className="builder-content download-content"><span className="builder-kicker">קובץ אחד. קודם מתחברים.</span><h3>הבוט שלך מוכן לחיבור.</h3><p>מורידים EXE יחיד עם ההגדרות שבחרת. קודם מזינים סיסמת אפליקציה ומתחברים ל־Google. רק אחרי אישור החיבורים ולחיצה על ״התקן והפעל״ תתחיל ההתקנה הקבועה.</p><div className="download-file"><span className="download-file-icon"><FileArchive size={27}/></span><div><b dir="ltr">{filename}</b><small>{manifest?sizeLabel(manifest.bytes):""} · Windows 10 / 11 · 64-bit</small></div><span className="download-version">v{manifest?.version??"1.5.2"}</span></div><div className="download-identity"><span>מייל הבוט</span><b dir="ltr">{botEmail.trim().toLowerCase()}</b><small>{activation==="code"?`קוד הפעלה: ${code}`:`שולח מורשה: ${sender.trim().toLowerCase()}`}</small></div><button type="button" disabled={busy} onClick={download} className="button primary builder-primary"><Download size={18}/>{busy?`מוריד ובודק את הקובץ… ${progress}%`:"הורדת הבוט האישי שלי"}</button>{busy&&<progress className="download-progress" value={progress} max={100} aria-label="התקדמות ההורדה"/>}{requested&&<div className="install-next" role="status"><Check size={17}/><span>הקובץ הוכן ונשלח להורדות הדפדפן. פתח את קובץ ה־EXE, הזן סיסמת אפליקציה ולחץ ״חיבור״. בסיום ההתחברות לחץ ״התקן והפעל״. עד לאישור נפתחים רק קבצים זמניים לאשף.</span></div>}<div className="download-meta"><span>מתקין רגיל · גרסת בדיקה ל־Windows</span><button onClick={()=>{setStage(2);setError("")}}>שינוי ההגדרות</button></div><div className="sample-mail"><span>דוגמה להודעה ראשונה</span><p>תעזור לי לתכנן את היום. {activation==="code"&&<b>{code}</b>}</p><button className="icon-button" onClick={copy} aria-label="העתקת הודעת דוגמה">{copied?<Check size={15}/>:<Copy size={15}/>}</button></div><p className="download-footnote">במסלול ההתחברות בדפדפן נדרש Google Chrome. קובץ ההתקנה אינו חתום עדיין. אין צורך להזין מחדש את המייל וההעדפות שבחרת כאן.</p></div>}{error&&<div role="alert" className="builder-error">{error}</div>}</div>
- <div className="desktop-preview"><div className="preview-caption"><span>ככה זה נראה במחשב</span><small>תצוגה מקדימה של ממשק ההגדרה</small></div><div className="desktop-window"><div className="desktop-titlebar"><div><Mark small/><b>MailAI</b></div><span aria-hidden="true">− &nbsp; □ &nbsp; ×</span></div><div className="desktop-inner"><aside><Sparkles size={23}/><h4>בינה.<br/>בתיבה שלך.</h4><span>{activation==="code"?"הקוד שלך":"שולח מורשה"}</span><strong dir="ltr">{activation==="code"?display:"ללא קוד"}</strong></aside><div className="desktop-form"><div className="preview-tabs" aria-label="תצוגת שלבי התוכנה">{["המייל","הבינה","העדפות"].map((x,i)=><button className={preview===i?"active":""} aria-pressed={preview===i} onClick={()=>setPreview(i)} key={x}>{i+1} · {x}</button>)}</div>{preview===0?<><h4>נעים להכיר את התיבה שלך.</h4><span className="preview-label">כתובת Gmail</span><span className="preview-field" dir="ltr">{botEmail.trim()||"yourbot@gmail.com"}</span><span className="preview-label">סיסמת אפליקציה</span><span className="preview-field dots" dir="ltr">•••• •••• •••• ••••</span><a className="preview-google-link" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">יצירת סיסמת אפליקציה <ArrowUpLeft size={10}/></a><div className="preview-bottom"><span className="status-dot"/>הפרטים נשמרים במחשב שלך</div><span className="preview-submit">בדיקה והמשך <ArrowLeft size={12}/></span></>:preview===1?<><h4>מחברים את Gemini.</h4><span className="preview-label">בוחרים את המסלול שמתאים לך</span><div className="preview-option"><span className="preview-radio active"/><div><b>חשבון Gemini בדפדפן</b><small>התחברות בחלון Chrome</small></div></div><div className="preview-option"><span className="preview-radio"/><div><b>מפתח Gemini API</b><small>למי שמעדיף חיבור API</small></div></div><div className="preview-bottom"><ShieldCheck size={12}/>נבדוק את החיבור לפני שמתחילים</div><span className="preview-submit">בדיקה והמשך <ArrowLeft size={12}/></span></>:<><h4>עוד סימון קטן, ומתחילים.</h4><button role="checkbox" aria-checked={auto} className="preview-check" onClick={()=>setAuto(!auto)}><span className={auto?"checked":""}>{auto&&<Check size={12}/>}</span>הפעלה עם Windows</button><div className="preview-check"><span className="checked"><Check size={12}/></span>קיצור דרך לשולחן העבודה</div><div className="preview-note">ההעדפות האמיתיות יישמרו בתוכנה.</div><div className="preview-bottom"><span className="status-dot"/>מוכנים לקבל הודעות חדשות</div><span className="preview-submit">הרץ את הבוט <Sparkles size={12}/></span></>}</div></div></div><div className="preview-under"><ShieldCheck size={15}/><p>הגדרות החשבון מוצפנות לחשבון Windows המקומי.<br/>האתר אינו מבקש את סיסמת המייל שלך.</p></div></div></div></div></section>
- <section id="features" className="container features-section"><div className="section-heading"><div><span className="section-index">03 / ממשיכים בזרימה</span><h2>אותו מייל.<br/><span>הרבה יותר אפשרויות.</span></h2></div><p className="section-aside">החלק החכם משתלב בהרגלים שלך.<br/>אתה בוחר מתי להפעיל אותו.</p></div><div className="feature-layout"><article className="memory-feature"><span className="feature-topline"><MessageCircle size={18}/>שיחה, לא שאלה חד־פעמית</span><h3>הוא זוכר<br/>מאיפה התחלת.</h3><p>הודעות מאותו שולח ממשיכות את ההקשר של השיחה. מתחילים מחדש באמצעות קוד האיפוס, או בהודעת /new במצב שולח מורשה.</p><div className="memory-example"><span>אני מתכנן ללמוד רשתות. {activation==="code"&&<b>{display}</b>}</span><span>מעולה. מה כבר יצא לך ללמוד?</span><span>בוא נבנה תוכנית לשבוע. {activation==="code"&&<b>{display}</b>}</span></div><div className="reset-pill"><RefreshCw size={12}/>שיחה חדשה: <b>{activation==="code"?display+"0":"/new"}</b></div></article><div className="feature-list-cards"><article><span className="feature-icon"><Settings2 size={20}/></span><div><h3>הפעלה בדרך שלך</h3><p>הפעלה ידנית או יחד עם Windows. התוכנה נגישה גם דרך הסמל שליד השעון.</p></div></article><article><span className="feature-icon"><LockKeyhole size={20}/></span><div><h3>פרטי הגישה אצלך</h3><p>סיסמת האפליקציה נשמרת מוצפנת במחשב. ההודעות שעומדות בכלל ההפעלה שבחרת נשלחות לשירות ה־AI.</p></div></article><article><span className="feature-icon"><KeyRound size={20}/></span><div><h3>אתה בוחר מי מפעיל</h3><p>קוד אישי בכל הודעה, או שולח אחד מורשה ללא קוד. הבוט מסנן הודעות לפני שהן מועברות לבינה המלאכותית.</p></div></article></div></div></section>
- <section id="faq" className="faq-section"><div className="container faq-layout"><div><span className="section-index">04 / לפני שמתחילים</span><h2>כמה דברים<br/>שכדאי לדעת.</h2><p>כדי שההודעה הראשונה<br/>תגיע למקום הנכון.</p><Mark/></div><div className="faq-items"><details><summary>האם פתיחת הקובץ מתקינה מיד?<span>+</span></summary><p>לא. ה־EXE פותח קודם אשף חיבור עם ההגדרות שבחרת באתר. קבצי עבודה נפתחים לתיקייה זמנית; התקנה קבועה, קיצור דרך והפעלה עם Windows מתבצעים רק אחרי אישור החיבורים ולחיצה על ״התקן והפעל״. ביטול לפני שלב זה אינו מתקין את הבוט. הגרסה אינה חתומה; אם Windows מדווח על איום, מפסיקים ומעבירים את שם הזיהוי לבדיקה.</p></details><details><summary>מה צריך כדי להפעיל את הבוט?<span>+</span></summary><p>מחשב Windows 10 או 11 בגרסת 64 ביט, חיבור לאינטרנט וחשבון Gmail עם סיסמת אפליקציה. לחיבור Gemini בדפדפן נדרשים Google Chrome וחשבון Gemini; במסלול API נדרש מפתח Gemini API משלך.</p></details><details><summary>איפה יוצרים סיסמת אפליקציה?<span>+</span></summary><p>בתוכנה יש קישור ישיר ל־<a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">סיסמאות האפליקציה של Google <ExternalLink size={11}/></a>. נדרש אימות דו־שלבי. בחלק מחשבונות הארגון או החשבונות המוגנים האפשרות אינה זמינה. <a href="https://support.google.com/accounts/answer/185833?hl=iw" target="_blank" rel="noopener noreferrer">להסבר של Google</a>.</p></details><details><summary>צריך מפתח API? ומה לגבי עלויות?<span>+</span></summary><p>אפשר לבחור חיבור לחשבון Gemini בדפדפן ללא מפתח API, או להשתמש במפתח שלך. הורדת הבוט אינה בתשלום. השימוש בשירותי Google כפוף לתנאים, למכסות ולתוכנית שלך. חיבור הדפדפן תלוי בזמינות ובמבנה של אתר Gemini.</p></details><details><summary>מה קורה כשהמחשב כבוי?<span>+</span></summary><p>הבוט פועל במחשב שלך ואינו עונה כשהמחשב כבוי או ללא אינטרנט. אם בחרת הפעלה אוטומטית, הוא יתחיל לפעול בכניסה לחשבון Windows וימשיך לטפל בהודעות חדשות שטרם עיבד.</p></details><details><summary>איך ממשיכים שיחה או מתחילים מחדש?<span>+</span></summary><p>במצב קוד מוסיפים את הקוד לכל הודעה, גם בתשובות, ומוסיפים 0 בסוף כדי להתחיל שיחה חדשה. במצב שולח מורשה שולחים מהכתובת שהוגדרה, ללא קוד; הודעה שכוללת רק /new או ״שיחה חדשה״ מתחילה שיחה חדשה. הבוט מפריד את ההקשר לפי כתובת השולח. הקוד הוא סימן הפעלה ואינו תחליף לסיסמת גישה.</p></details><details><summary>האם האתר מקבל את פרטי המייל שלי?<span>+</span></summary><p>האתר מתארח ב-GitHub Pages וקובצי התוכנה מגיעים מאותו מאגר. ההגדרות האישיות מוכנסות לקובץ בדפדפן שלך בלבד; כתובות המייל אינן נשלחות לשרת ואינן נשמרות במאגר. סיסמת האפליקציה והכניסה ל־Google מתבצעות רק במחשב. תוכן בקשות עם קוד מועבר לשירות ה־AI כדי ליצור תשובה.</p></details><details><summary>איך עוצרים או מבטלים הפעלה אוטומטית?<span>+</span></summary><p>פותחים את MailAI דרך הסמל ליד השעון ולוחצים ״עצור בוט״. לביטול הפעלה אוטומטית מסירים את הסימון בהעדפות ומפעילים מחדש כדי לשמור. סגירת החלון בזמן פעילות ממזערת את התוכנה למגש המערכת.</p></details></div></div></section>
- <section className="container closing-section mail-closing"><div className="closing-glow"/><span className="closing-spark" aria-hidden="true"><Mail/></span><span className="section-index">YOUR NEXT GOOD IDEA STARTS WITH AN EMAIL.</span><h2>המייל הבא שלך<br/>יכול להיות התחלה של משהו.</h2><button className="button primary" onClick={create}>יוצרים את הבוט שלי <ArrowUpLeft size={18}/></button><span className="closing-grid"/></section></main>
- <footer className="container site-footer"><a href="#" className="brand footer-brand"><Mark small/><span dir="ltr">MailAI<span className="brand-period">.</span></span></a><p>נבנה מסקרנות מבית <bdi dir="ltr">Yos!</bdi> <span>גרסה ראשונית ל־Windows.</span></p><div><span>© 2026</span><a href="#create">יצירת בוט</a><a href="#" aria-label="חזרה לראש העמוד"><ArrowUpLeft size={18}/></a></div></footer></>
+
+const sizeLabel = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+export default function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [setupMode, setSetupMode] = useState<"site" | "wizard">("site");
+  const [activation, setActivation] = useState<"code" | "sender">("code");
+  const [code, setCode] = useState("2468");
+  const [sender, setSender] = useState("");
+  const [botEmail, setBotEmail] = useState("");
+  const [stage, setStage] = useState(1);
+
+  const [exampleIdx, setExampleIdx] = useState(0);
+  const [thinking, setThinking] = useState(false);
+  const [previewTab, setPreviewTab] = useState(0);
+  const [autoWin, setAutoWin] = useState(true);
+
+  const [manifest, setManifest] = useState<Manifest | null>(null);
+  const [error, setError] = useState("");
+  const [copiedSample, setCopiedSample] = useState(false);
+  const [statusNotice, setStatusNotice] = useState("");
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const creatorRef = useRef<HTMLElement>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    getManifest()
+      .then((m) => setManifest(m))
+      .catch(() => {});
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const scrollToCreator = () => {
+    creatorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setMenuOpen(false);
+  };
+
+  const selectExample = (i: number) => {
+    setExampleIdx(i);
+    setThinking(true);
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setThinking(false), 1100);
+  };
+
+  const pickRandomCode = () => {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    setCode(String(arr[0] % 10000).padStart(4, "0"));
+    setError("");
+  };
+
+  const validEmail = (val: string) =>
+    val.length <= 254 &&
+    /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}$/.test(
+      val.trim()
+    );
+
+  const nextActivationStep = () => {
+    if (activation === "code" && !/^[0-9]{4}$/.test(code)) {
+      setError("בחר קוד אישי שמורכב בדיוק מארבע ספרות באנגלית.");
+      return;
+    }
+    if (activation === "sender" && !validEmail(sender)) {
+      setError("הזן כתובת מייל מורשית תקינה.");
+      return;
+    }
+    setError("");
+    setStage(2);
+  };
+
+  const prepareSiteDownload = async () => {
+    if (!validEmail(botEmail)) {
+      setError("הזן כתובת Gmail תקינה שתשמש את הבוט.");
+      return;
+    }
+    setError("");
+    try {
+      const m = await getManifest();
+      setManifest(m);
+      setStage(3);
+      setStatusNotice("");
+    } catch {
+      setError("חבילת ההורדה מתעדכנת כרגע. נסה שוב בעוד כמה שניות.");
+    }
+  };
+
+  const handlePersonalDownload = async (onProgress: (n: number) => void) => {
+    setError("");
+    try {
+      await downloadPersonalBot(
+        {
+          activation_mode: activation,
+          trigger_code: code,
+          address: botEmail,
+          allowed_sender: sender,
+        },
+        onProgress
+      );
+      setStatusNotice(
+        "קובץ ההתקנה האישי ירד בהצלחה! פתחו אותו, הכניסו סיסמת אפליקציה של Google ותוך דקה הבוט באוויר."
+      );
+    } catch {
+      setError("הורדת החבילה האישית נכשלה. ודא חיבור רשת ונסה שוב.");
+      throw new Error("download failed");
+    }
+  };
+
+  const handleDirectWizardDownload = async (onProgress: (n: number) => void) => {
+    setError("");
+    try {
+      await downloadStandaloneWizard(onProgress);
+      setStatusNotice(
+        "אשף ההתקנה העצמאי (YosMailAI-Setup.exe) ירד למחשב! הריצו אותו והזינו את המייל והקוד ישירות בתוכנה."
+      );
+    } catch {
+      setError("הורדת האשף העצמאי נכשלה. נסה שוב בעוד רגע.");
+      throw new Error("wizard download failed");
+    }
+  };
+
+  const copySample = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        `תעזור לי לתכנן את היום.${activation === "code" ? " " + code : ""}`
+      );
+      setCopiedSample(true);
+      window.setTimeout(() => setCopiedSample(false), 2200);
+    } catch {}
+  };
+
+  const currentExample = EXAMPLES[exampleIdx];
+  const displayCode = /^[0-9]{4}$/.test(code) ? code : "2468";
+  const exeFilename =
+    activation === "sender" ? "YosMailAI-Personal.exe" : `YosMailAI-${displayCode}.exe`;
+  const packageSize = manifest ? sizeLabel(manifest.bytes) : "53.6 MB";
+
+  const faqs = [
+    {
+      q: "מה ההבדל בין הגדרת הבוט באתר לבין הורדת האשף העצמאי?",
+      a: "אפשר לבחור מה נוח: באפשרות הראשונה מזינים קוד ומייל כאן באתר ומורידים EXE שמגיע כבר מוכן עם הפרטים שלך. באפשרות השנייה מורידים מיד אשף התקנה נקי בלי להזין כלום באתר, וממלאים את המייל, הקוד וסיסמת האפליקציה ישירות בתוך התוכנה.",
+    },
+    {
+      q: "איך יוצרים סיסמת אפליקציה או טוקן API במקום הנכון?",
+      a: "בתוך התוכנה מופיעים קישורים ישירים: לתיבת המייל נפתחת ישירות כתובת Google App Passwords הרשמית (myaccount.google.com/apppasswords — מחייב אימות דו-שלבי פעיל), ולמי שבוחר במסלול API נפתחת כתובת Google AI Studio הרשמית ליצירת מפתח.",
+    },
+    {
+      q: "האם חובה להזין מפתח Gemini API?",
+      a: "לא. באשף התוכנה יש שני מסלולים: התחברות חינמית לחשבון Gemini בדפדפן Chrome ללא מפתח API, או חיבור עם מפתח Gemini API משלך למי שמעדיף.",
+    },
+    {
+      q: "איפה נשמרות הסיסמאות והשיחות שלי?",
+      a: "סיסמת האפליקציה ומפתח ה-API נשמרים מוצפנים על המחשב המקומי בלבד דרך מנגנון DPAPI של Windows. האתר עצמו הוא ממשק סטטי בלבד ואינו שומר או רואה את הסיסמאות שלך.",
+    },
+    {
+      q: "איך מתחילים שיחה חדשה או עוצרים את הבוט?",
+      a: "במצב קוד, הוספת 0 בסוף הקוד (למשל 24680) פותחת שיחה נקייה. במצב שולח מורשה, שליחת ההודעה /new מאפסת הקשר. תמיד אפשר לעצור או לפתוח מחדש דרך הסמל של Yos! ליד השעון.",
+    },
+  ];
+
+  return (
+    <div className="site-root">
+      <TechDotWaveCanvas />
+
+      {/* Header */}
+      <header className="nav-shell">
+        <nav className="nav-pill corner-accent" aria-label="ניווט ראשי">
+          <a href="#top" className="nav-brand" aria-label="YosmailAI!">
+            <YosMailLogo variant="nav" />
+          </a>
+
+          <div className="nav-links">
+            <a href="#how">איך זה עובד</a>
+            <a href="#create">התקנה והגדרה</a>
+            <a href="#features">יכולות הבוט</a>
+            <a href="#faq">שאלות ותשובות</a>
+          </div>
+
+          <div className="nav-actions">
+            <div className="nav-desktop-actions">
+              <VenomActionButton
+                compact
+                doneLabel="אשף ההורדה התחיל!"
+                onAction={handleDirectWizardDownload}
+              >
+                <Download size={15} />
+                <span>הורד אשף (הזנה בתוכנה)</span>
+              </VenomActionButton>
+
+                <a
+                  href={GITHUB_PROFILE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="nav-github-btn"
+                  aria-label="חשבון GitHub של יוסי"
+                  title="חשבון GitHub של יוסי"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+                  </svg>
+                  <span>GitHub</span>
+                </a>
+            </div>
+
+            <button
+              type="button"
+              className="nav-mobile-btn"
+              aria-label="פתח תפריט"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </nav>
+
+        {menuOpen && (
+          <div className="mobile-drawer corner-accent">
+            <a href="#how" onClick={() => setMenuOpen(false)}>
+              איך זה עובד
+            </a>
+            <a href="#create" onClick={() => setMenuOpen(false)}>
+              התקנה והגדרה
+            </a>
+            <a href="#features" onClick={() => setMenuOpen(false)}>
+              יכולות הבוט
+            </a>
+            <a href="#faq" onClick={() => setMenuOpen(false)}>
+              שאלות ותשובות
+            </a>
+          </div>
+        )}
+      </header>
+
+      <main id="top" className="main-flow">
+        {/* HERO */}
+        <section className="hero-section">
+          <div className="hero-inner">
+            <div className="hero-kicker">
+              <span className="kicker-dot" aria-hidden="true" />
+              <span>עוזר AI אישי ל-Gmail על Windows 10 / 11</span>
+            </div>
+
+            <YosMailLogo variant="hero" />
+
+            <h1 className="hero-title">
+              ה-AI שלך.{" "}
+              <span className="hero-title-subtle">עכשיו עונה ישר מהמייל.</span>
+            </h1>
+
+            <SnapSweepHeadline />
+
+            <p className="hero-desc">
+              בוחרים קוד בן 4 ספרות או שולח מורשה — מכינים חבילה כאן באתר, או
+              שפשוט מורידים ישר את האשף הנקי וממלאים הכול במחשב.
+            </p>
+
+            <div className="hero-ctas">
+              <VenomActionButton
+                doneLabel="מוכנים לבחור מצב!"
+                onAction={async () => {
+                  setSetupMode("site");
+                  scrollToCreator();
+                }}
+              >
+                <Settings2 size={18} />
+                <span>הגדר מייל וקוד באתר והורד</span>
+              </VenomActionButton>
+
+              <GooeyWizardButton
+                doneLabel="YosMailAI-Setup.exe ירד!"
+                onAction={handleDirectWizardDownload}
+              >
+                <Download size={18} />
+                <span>הורד אשף עצמאי ({packageSize})</span>
+              </GooeyWizardButton>
+            </div>
+
+            <div className="hero-meta">
+              <span>רץ מקומית במחשב Windows שלך</span>
+              <span className="sep">•</span>
+              <span>הסיסמאות והטוקנים נשמרים אצלך בלבד</span>
+              <span className="sep">•</span>
+              <span>תומך בחיבור Gemini בדפדפן או ב-API</span>
+            </div>
+          </div>
+
+          {/* Interactive Live Inbox Simulation Stage */}
+          <div className="studio-stage-wrap">
+            <div className="studio-topbar">
+              <span className="studio-caption">
+                סימולציה חיה של שיחת מייל עם הבוט — נסו לבחור נושא לדוגמה:
+              </span>
+              <div className="demo-pills">
+                {EXAMPLES.map((ex, i) => (
+                  <button
+                    key={ex.label}
+                    type="button"
+                    className={`studio-toggle-btn ${exampleIdx === i ? "is-on" : ""}`}
+                    onClick={() => selectExample(i)}
+                  >
+                    <span>{ex.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="studio-frame is-translated corner-accent">
+              <div className="studio-chrome">
+                <div className="chrome-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <div className="chrome-title">YosmailAI! — Live Inbox Bridge</div>
+                <span className="chrome-pill is-live">מחובר לתיבה</span>
+              </div>
+
+              <div className="inbox-sim-body">
+                <div className="inbox-msg is-user">
+                  <div className="msg-head">
+                    <Inbox size={15} />
+                    <strong>אתה • עכשיו</strong>
+                  </div>
+                  <h3>{currentExample.subject}</h3>
+                  <p>
+                    {currentExample.question}{" "}
+                    {activation === "code" && <kbd dir="ltr">{displayCode}</kbd>}
+                  </p>
+                </div>
+
+                <div className="inbox-msg is-bot" aria-live="polite">
+                  <div className="msg-head">
+                    <Sparkles size={15} />
+                    <strong>YosmailAI!</strong>
+                    <span className="msg-badge">
+                      {thinking ? "מנסח תשובה..." : "נשלחה תשובה למייל"}
+                    </span>
+                    {!thinking && <CheckCheck size={14} />}
+                  </div>
+                  {thinking ? (
+                    <div className="thinking-bars">
+                      <span />
+                      <span />
+                    </div>
+                  ) : (
+                    <>
+                      <p>{currentExample.answer}</p>
+                      <ul className="bot-bullets">
+                        {currentExample.lines.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* HOW IT WORKS */}
+        <section id="how" className="section-wrap">
+          <div className="section-header">
+            <span className="section-kicker">01 / איך זה עובד</span>
+            <h2>בלי להרים שרת ובלי סקריפטים ידניים</h2>
+            <p>
+              מורידים קובץ התקנה אחד של Windows. תוך דקה הבוט מאזין לתיבת המייל
+              שבחרת ועונה להודעות שמכילות את הקוד או מגיעות מהכתובת שלך.
+            </p>
+          </div>
+
+          <div className="steps-3grid">
+            <article className="step-card corner-accent">
+              <div className="step-head">
+                <span className="step-num">01</span>
+                <KeyRound size={20} />
+              </div>
+              <h3>בוחרים איך להפעיל</h3>
+              <p>
+                קוד 4 ספרות שאפשר לצרף לכל מייל, או הגבלה למייל מורשה אחד בלבד
+                ללא צורך בקוד.
+              </p>
+            </article>
+
+            <article className="step-card corner-accent">
+              <div className="step-head">
+                <span className="step-num">02</span>
+                <Mail size={20} />
+              </div>
+              <h3>מגדירים באתר או ישר באשף</h3>
+              <p>
+                ממלאים כאן באתר ומורידים חבילה מותאמת אישית — או מורידים אשף נקי
+                ומזינים מייל וסיסמה ישירות על המחשב.
+              </p>
+            </article>
+
+            <article className="step-card corner-accent">
+              <div className="step-head">
+                <span className="step-num">03</span>
+                <Send size={20} />
+              </div>
+              <h3>מחברים Gemini ומתחילים</h3>
+              <p>
+                התחברות חד-פעמית ל-Gemini בדפדפן Chrome (או מפתח API עם קישור
+                ישיר ל-AI Studio), והבוט רץ ברקע ליד השעון.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        {/* TWO OPTIONS CREATOR / DOWNLOAD HUB (#create) */}
+        <section id="create" ref={creatorRef} className="section-wrap">
+          <div className="section-header">
+            <span className="section-kicker">02 / שתי דרכים להתקנה</span>
+            <h2>בוחרים איך נוח לכם להתחיל</h2>
+            <p>
+              מעדיפים להכין מראש באתר, או פשוט להוריד קובץ אשף נקי ולהזין הכול
+              ישירות בחלון ההתקנה? שתי האופציות מורידות את אותה גרסה בדוקה.
+            </p>
+          </div>
+
+          <div className="mode-switch-bar corner-accent">
+            <button
+              type="button"
+              className={`mode-tab ${setupMode === "site" ? "is-on" : ""}`}
+              onClick={() => {
+                setSetupMode("site");
+                setError("");
+              }}
+            >
+              <Settings2 size={17} />
+              <span>אופציה 1: הגדרת קוד ומייל כאן באתר</span>
+            </button>
+
+            <button
+              type="button"
+              className={`mode-tab ${setupMode === "wizard" ? "is-on" : ""}`}
+              onClick={() => {
+                setSetupMode("wizard");
+                setError("");
+              }}
+            >
+              <HardDrive size={17} />
+              <span>אופציה 2: הורדת אשף נקי (הזנת פרטים באשף)</span>
+            </button>
+          </div>
+
+          <div className="creator-split">
+            <div className="builder-panel corner-accent">
+              {setupMode === "wizard" ? (
+                <div className="wizard-direct-card">
+                  <div className="dl-card-top">
+                    <span className="dl-badge">התקנה עצמאית נקייה</span>
+                    <span className="dl-size">{packageSize}</span>
+                  </div>
+
+                  <h3>הורד ישר את האשף, ותגדיר הכול במחשב</h3>
+                  <p>
+                    אין צורך להקליד שום פרט בדפדפן. הקובץ <code>YosMailAI-Setup.exe</code>{" "}
+                    מתקין את הממשק המלא, ושם תוכלו לבחור קוד או שולח מורשה, להזין את
+                    כתובת ה-Gmail וסיסמת האפליקציה, ולפתוח קישור ישיר ליצירת הטוקן.
+                  </p>
+
+                  <ul className="dl-list">
+                    <li>
+                      <Check size={16} /> כפתור ישיר מתוך האשף ל-Google App Passwords
+                    </li>
+                    <li>
+                      <Check size={16} /> בחירה בין Gemini ב-Chrome לבין מפתח API מ-AI Studio
+                    </li>
+                    <li>
+                      <Check size={16} /> קיצור בשולחן העבודה והפעלה אוטומטית עם Windows
+                    </li>
+                  </ul>
+
+                  <div className="builder-actions-row">
+                    <VenomActionButton
+                      doneLabel="YosMailAI-Setup.exe הורד!"
+                      onAction={handleDirectWizardDownload}
+                    >
+                      <Download size={18} />
+                      <span>הורד את האשף עכשיו ({packageSize})</span>
+                    </VenomActionButton>
+                  </div>
+                </div>
+              ) : (
+                <div className="builder-content">
+                  <div className="builder-steps">
+                    {["שיטת הפעלה", "כתובת המייל", "הורדה מוכנה"].map((label, i) => (
+                      <span
+                        key={label}
+                        className={`b-step ${stage === i + 1 ? "is-current" : stage > i + 1 ? "is-done" : ""}`}
+                      >
+                        <b>{stage > i + 1 ? <Check size={12} /> : i + 1}</b>
+                        <span>{label}</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  {stage === 1 && (
+                    <div className="stage-box">
+                      <h3>איך הבוט יידע מתי לענות?</h3>
+                      <div className="activation-radios">
+                        <label className={`mode-radio ${activation === "code" ? "is-selected" : ""}`}>
+                          <input
+                            type="radio"
+                            name="act"
+                            checked={activation === "code"}
+                            onChange={() => {
+                              setActivation("code");
+                              setError("");
+                            }}
+                          />
+                          <div>
+                            <strong>עם קוד 4 ספרות</strong>
+                            <small>כל מי שכותב את הקוד במייל מקבל תשובה</small>
+                          </div>
+                          <KeyRound size={18} />
+                        </label>
+
+                        <label className={`mode-radio ${activation === "sender" ? "is-selected" : ""}`}>
+                          <input
+                            type="radio"
+                            name="act"
+                            checked={activation === "sender"}
+                            onChange={() => {
+                              setActivation("sender");
+                              setError("");
+                            }}
+                          />
+                          <div>
+                            <strong>רק ממייל מורשה ספציפי</strong>
+                            <small>ללא קוד — עונה רק למיילים מהכתובת שלך</small>
+                          </div>
+                          <Mail size={18} />
+                        </label>
+                      </div>
+
+                      {activation === "code" ? (
+                        <div className="field-group">
+                          <label htmlFor="personal-code">הקוד האישי (4 ספרות)</label>
+                          <div className="code-row">
+                            <input
+                              id="personal-code"
+                              value={code}
+                              dir="ltr"
+                              maxLength={4}
+                              inputMode="numeric"
+                              onChange={(e) => {
+                                setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 4));
+                                setError("");
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              onClick={pickRandomCode}
+                              aria-label="הגרל קוד"
+                              title="הגרל קוד"
+                            >
+                              <RefreshCw size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="field-group">
+                          <label htmlFor="allowed-sender">כתובת המייל שמורשית להפעיל את הבוט</label>
+                          <input
+                            id="allowed-sender"
+                            type="email"
+                            dir="ltr"
+                            placeholder="yourname@gmail.com"
+                            value={sender}
+                            onChange={(e) => {
+                              setSender(e.target.value);
+                              setError("");
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      <div className="stage-footer">
+                        <button type="button" className="btn-primary-tech" onClick={nextActivationStep}>
+                          <span>המשך לכתובת הבוט</span>
+                          <ArrowLeft size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {stage === 2 && (
+                    <div className="stage-box">
+                      <h3>באיזה מייל Gmail הבוט ישתמש?</h3>
+                      <p className="stage-sub">
+                        זה המייל שאליו שולחים בקשות. סיסמת האפליקציה מוזנת רק במחשב עצמו.
+                      </p>
+
+                      <div className="field-group">
+                        <label htmlFor="bot-email">כתובת Gmail של הבוט</label>
+                        <input
+                          id="bot-email"
+                          type="email"
+                          dir="ltr"
+                          placeholder="mybot@gmail.com"
+                          value={botEmail}
+                          onChange={(e) => {
+                            setBotEmail(e.target.value);
+                            setError("");
+                          }}
+                        />
+                      </div>
+
+                      <div className="setup-chip">
+                        <ShieldCheck size={15} />
+                        <span>
+                          {activation === "code" ? (
+                            <>הפעלה בקוד <b dir="ltr">{displayCode}</b></>
+                          ) : (
+                            <>שולח מורשה: <b dir="ltr">{sender}</b></>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="stage-footer">
+                        <button type="button" className="btn-primary-tech" onClick={prepareSiteDownload}>
+                          <span>הכן הורדה אישית</span>
+                          <ArrowLeft size={16} />
+                        </button>
+                        <button type="button" className="btn-ghost" onClick={() => setStage(1)}>
+                          חזרה לשלב 1
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {stage === 3 && (
+                    <div className="stage-box">
+                      <h3>החבילה האישית מוכנה</h3>
+                      <div className="file-card">
+                        <FileArchive size={24} />
+                        <div className="file-meta">
+                          <strong dir="ltr">{exeFilename}</strong>
+                          <span>{packageSize} · Windows 10/11 · v{manifest?.version ?? "1.6.0"}</span>
+                        </div>
+                        <button type="button" className="btn-ghost-sm" onClick={() => setStage(2)}>
+                          ערוך פרטים
+                        </button>
+                      </div>
+
+                      <div className="builder-actions-row">
+                        <VenomActionButton
+                          doneLabel="הקובץ האישי הורד!"
+                          onAction={handlePersonalDownload}
+                        >
+                          <Download size={18} />
+                          <span>הורד את הקובץ המוכן ({exeFilename})</span>
+                        </VenomActionButton>
+                      </div>
+
+                      <div className="sample-box">
+                        <span>דוגמה להודעה ראשונה:</span>
+                        <code>
+                          תעזור לי לתכנן את היום.{activation === "code" ? ` ${displayCode}` : ""}
+                        </code>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={copySample}
+                          aria-label="העתק הודעת דוגמה"
+                        >
+                          {copiedSample ? <Check size={15} /> : <Copy size={15} />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {error && (
+                <div role="alert" className="builder-alert is-err">
+                  {error}
+                </div>
+              )}
+              {statusNotice && !error && (
+                <div role="status" className="builder-alert is-ok">
+                  <Check size={16} />
+                  <span>{statusNotice}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Interactive Desktop Wizard Visual Preview (matches our updated MailAI.cs dark-matte UI!) */}
+            <aside className="wizard-preview-card corner-accent">
+              <div className="preview-top">
+                <span>תצוגת ממשק המחשב החדש</span>
+                <div className="preview-tabs">
+                  {["מייל וטוקן", "חיבור Gemini", "הפעלה"].map((t, i) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={previewTab === i ? "is-on" : ""}
+                      onClick={() => setPreviewTab(i)}
+                    >
+                      {i + 1}. {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="desktop-mock">
+                <div className="mock-side">
+                  <span className="mock-code-lbl">
+                    {activation === "sender" ? "שולח מורשה" : "קוד אישי"}
+                  </span>
+                  <strong dir="ltr">
+                    {activation === "sender" ? "ללא קוד" : displayCode}
+                  </strong>
+                  <small>כל הסיסמאות מוצפנות מקומית</small>
+                </div>
+
+                <div className="mock-main">
+                  {previewTab === 0 ? (
+                    <>
+                      <div className="mock-field">
+                        <span>כתובת Gmail</span>
+                        <div dir="ltr">{botEmail.trim() || "yourbot@gmail.com"}</div>
+                      </div>
+                      <div className="mock-field">
+                        <span>סיסמת אפליקציה</span>
+                        <div dir="ltr">•••• •••• •••• ••••</div>
+                      </div>
+                      <a
+                        className="mock-link"
+                        href="https://myaccount.google.com/apppasswords"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        יצירת סיסמת אפליקציה ב-Google <ExternalLink size={12} />
+                      </a>
+                    </>
+                  ) : previewTab === 1 ? (
+                    <>
+                      <div className="mock-choice is-active">
+                        <strong>Gemini בדפדפן Chrome</strong>
+                        <small>התחברות חינמית ללא API Key</small>
+                      </div>
+                      <div className="mock-choice">
+                        <strong>Gemini API Key</strong>
+                        <small>קישור ישיר ל-Google AI Studio</small>
+                      </div>
+                      <a
+                        className="mock-link"
+                        href="https://aistudio.google.com/app/apikey"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        פתיחת דף יצירת API Key <ExternalLink size={12} />
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="mock-check"
+                        onClick={() => setAutoWin((v) => !v)}
+                      >
+                        <span className={autoWin ? "is-checked" : ""}>
+                          {autoWin && <Check size={12} />}
+                        </span>
+                        <span>הפעל אוטומטית עם Windows</span>
+                      </button>
+                      <div className="mock-check is-static">
+                        <span className="is-checked">
+                          <Check size={12} />
+                        </span>
+                        <span>סמל קבוע ליד השעון</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div className="share-bar corner-accent">
+            <div className="share-text">
+              <Monitor size={18} />
+              <span>רוצים לבדוק את קוד המקור ב-GitHub, להוריד ישירות או לשתף את הדף?</span>
+            </div>
+            <RadialShareMenu
+              siteUrl={SITE_URL}
+              githubUrl={GITHUB_REPO_URL}
+              onDirectWizard={scrollToCreator}
+            />
+          </div>
+        </section>
+
+        {/* FEATURES */}
+        <section id="features" className="section-wrap">
+          <div className="section-header">
+            <span className="section-kicker">03 / מה יש בפנים</span>
+            <h2>הבוט זוכר את ההקשר ונשאר רק במחשב שלך</h2>
+          </div>
+
+          <div className="features-grid">
+            <article className="feat-card corner-accent">
+              <MessageCircle size={20} />
+              <h3>זוכר המשך שיחה במייל</h3>
+              <p>
+                כל שרשור ממשיך מאיפה שעצר, מופרד לפי כתובת שולח. רוצים שיחה חדשה?
+                מוסיפים <kbd>0</kbd> לקוד או שולחים <kbd>/new</kbd>.
+              </p>
+            </article>
+
+            <article className="feat-card corner-accent">
+              <LockKeyhole size={20} />
+              <h3>הצפנת Windows DPAPI</h3>
+              <p>
+                סיסמת האפליקציה של Gmail ומפתח ה-API לעולם לא עוזבים את החשבון
+                שלך ב-Windows.
+              </p>
+            </article>
+
+            <article className="feat-card corner-accent">
+              <Code2 size={20} />
+              <h3>קוד נקי ו-Chrome משופר</h3>
+              <p>
+                תיקון טעינת הפייתון המוטמע וייצוב הדפדפן הרקע מונעים תקיעות והפלת
+                שירות אחרי ההתקנה.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="section-wrap">
+          <div className="section-header">
+            <span className="section-kicker">04 / תשובות קצרות</span>
+            <h2>שאלות נפוצות</h2>
+          </div>
+
+          <div className="faq-list">
+            {faqs.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={idx} className={`faq-item corner-accent ${isOpen ? "is-open" : ""}`}>
+                  <button
+                    type="button"
+                    className="faq-trigger"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  >
+                    <span>{item.q}</span>
+                    <span className="faq-plus" aria-hidden="true">
+                      {isOpen ? "−" : "+"}
+                    </span>
+                  </button>
+                  {isOpen && <div className="faq-panel">{item.a}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* CLOSING */}
+        <section className="closing-section corner-accent">
+          <div className="closing-badge">
+            <ShieldCheck size={16} />
+            <span>ללא שרת מתווך · מופעל אצלך במחשב</span>
+          </div>
+          <h2>המייל הבא שלך כבר יקבל תשובה חכמה</h2>
+          <p>בחרו מסלול הגדרה והורידו את האשף המשודרג ל-Windows.</p>
+          <div className="closing-actions">
+            <VenomActionButton
+              doneLabel="YosMailAI-Setup.exe הורד!"
+              onAction={handleDirectWizardDownload}
+            >
+              <Sparkles size={17} />
+              <span>הורד את YosmailAI! ({packageSize})</span>
+            </VenomActionButton>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <YosMailLogo variant="nav" />
+          <div className="footer-credit">
+            <span>בנוי ומתוחזק על ידי</span>
+            <YosMailLogo variant="company" />
+          </div>
+          <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
+            GitHub Repository
+          </a>
+        </div>
+      </footer>
+    </div>
+  );
 }
