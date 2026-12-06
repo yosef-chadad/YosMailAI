@@ -21,20 +21,18 @@ interface Drop {
 }
 
 const THREAD_SEEDS = [
-  { rootSpread: -1.0, width: 1.4, sway: 4.5, phase: 0.2, speed: 0.0046, p1: 0.34, p2: 0.7 },
-  { rootSpread: -0.84, width: 2.3, sway: -3.8, phase: 1.1, speed: 0.0052, p1: 0.28, p2: 0.65 },
-  { rootSpread: -0.68, width: 1.2, sway: 5.0, phase: 2.3, speed: 0.0061, p1: 0.4, p2: 0.76 },
-  { rootSpread: -0.52, width: 2.9, sway: -3.2, phase: 0.8, speed: 0.0044, p1: 0.31, p2: 0.68 },
-  { rootSpread: -0.37, width: 1.5, sway: 4.1, phase: 3.4, speed: 0.0058, p1: 0.26, p2: 0.62 },
-  { rootSpread: -0.22, width: 3.2, sway: -2.6, phase: 1.9, speed: 0.0042, p1: 0.36, p2: 0.74 },
-  { rootSpread: -0.09, width: 1.3, sway: 3.5, phase: 4.1, speed: 0.0064, p1: 0.3, p2: 0.64 },
-  { rootSpread: 0.06, width: 2.6, sway: -2.4, phase: 2.7, speed: 0.0049, p1: 0.38, p2: 0.75 },
-  { rootSpread: 0.21, width: 1.5, sway: 3.6, phase: 3.8, speed: 0.0045, p1: 0.35, p2: 0.71 },
-  { rootSpread: 0.36, width: 3.0, sway: -3.4, phase: 1.6, speed: 0.0062, p1: 0.29, p2: 0.67 },
-  { rootSpread: 0.52, width: 1.3, sway: 4.4, phase: 4.9, speed: 0.0047, p1: 0.39, p2: 0.76 },
-  { rootSpread: 0.68, width: 2.5, sway: -3.9, phase: 2.0, speed: 0.0059, p1: 0.32, p2: 0.69 },
-  { rootSpread: 0.84, width: 1.2, sway: 4.8, phase: 5.4, speed: 0.0043, p1: 0.25, p2: 0.61 },
-  { rootSpread: 1.0, width: 1.6, sway: -4.4, phase: 0.9, speed: 0.0051, p1: 0.33, p2: 0.71 },
+  { rootSpread: -1.0, width: 1.2, sway: 3.4, phase: 0.2, speed: 0.0046, p1: 0.34, p2: 0.7 },
+  { rootSpread: -0.82, width: 1.9, sway: -2.9, phase: 1.1, speed: 0.0052, p1: 0.29, p2: 0.65 },
+  { rootSpread: -0.64, width: 1.0, sway: 3.8, phase: 2.3, speed: 0.0061, p1: 0.4, p2: 0.76 },
+  { rootSpread: -0.46, width: 2.3, sway: -2.4, phase: 0.8, speed: 0.0044, p1: 0.31, p2: 0.68 },
+  { rootSpread: -0.28, width: 1.3, sway: 3.1, phase: 3.4, speed: 0.0058, p1: 0.26, p2: 0.62 },
+  { rootSpread: -0.1, width: 2.6, sway: -2.0, phase: 1.9, speed: 0.0042, p1: 0.36, p2: 0.74 },
+  { rootSpread: 0.1, width: 2.5, sway: 2.1, phase: 2.7, speed: 0.0049, p1: 0.38, p2: 0.75 },
+  { rootSpread: 0.28, width: 1.2, sway: -3.0, phase: 3.8, speed: 0.0045, p1: 0.35, p2: 0.71 },
+  { rootSpread: 0.46, width: 2.2, sway: 2.6, phase: 1.6, speed: 0.0062, p1: 0.29, p2: 0.67 },
+  { rootSpread: 0.64, width: 1.1, sway: -3.6, phase: 4.9, speed: 0.0047, p1: 0.39, p2: 0.76 },
+  { rootSpread: 0.82, width: 1.8, sway: 3.1, phase: 2.0, speed: 0.0059, p1: 0.32, p2: 0.69 },
+  { rootSpread: 1.0, width: 1.2, sway: -3.5, phase: 5.4, speed: 0.0043, p1: 0.25, p2: 0.61 },
 ];
 
 /**
@@ -159,42 +157,25 @@ export function VenomActionButton({
           const ny = dx / span;
 
           ctx.save();
-          ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
-          ctx.shadowBlur = 4;
+          ctx.shadowBlur = 0;
 
-          // Slim pinched central gum spine (lets individual filaments stay clearly visible)
-          const rootR = (compact ? 6 : 8) * (0.45 + 0.55 * smoothStrength);
-          const waistR = (compact ? 1.0 : 1.3) * (0.35 + 0.65 * smoothStrength);
-          const tipR = (compact ? 4.2 : 5.8) * (0.45 + 0.55 * smoothStrength);
+          // Compact root suction pad & cursor droplet (NO solid cone/triangle blocking spaces between strands)
+          const tipR = (compact ? 4.5 : 6.0) * (0.45 + 0.55 * smoothStrength);
+          const rootR = (compact ? 6.0 : 8.5) * (0.45 + 0.55 * smoothStrength);
+          const midX = (anchorX + tx) * 0.5 + nx * Math.sin(t * 0.004) * 3.0 * smoothStrength;
+          const midY = (anchorY + ty) * 0.5 + ny * Math.sin(t * 0.004) * 3.0 * smoothStrength;
 
-          const midX = (anchorX + tx) * 0.5 + nx * Math.sin(t * 0.004) * 3.5 * smoothStrength;
-          const midY = (anchorY + ty) * 0.5 + ny * Math.sin(t * 0.004) * 3.5 * smoothStrength;
-
+          // Small attachment pads at root and cursor only
           ctx.fillStyle = `rgba(3, 4, 6, ${Math.min(1, smoothStrength * 1.15)})`;
           ctx.beginPath();
-          ctx.moveTo(anchorX + nx * rootR, anchorY + ny * rootR);
-          ctx.bezierCurveTo(
-            anchorX + dx * 0.2 + nx * (rootR * 0.48),
-            anchorY + dy * 0.2 + ny * (rootR * 0.48),
-            midX + nx * waistR,
-            midY + ny * waistR,
-            tx + nx * (tipR * 0.62),
-            ty + ny * (tipR * 0.62)
-          );
-          ctx.arc(tx, ty, tipR, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
-          ctx.bezierCurveTo(
-            midX - nx * waistR,
-            midY - ny * waistR,
-            anchorX + dx * 0.2 - nx * (rootR * 0.48),
-            anchorY + dy * 0.2 - ny * (rootR * 0.48),
-            anchorX - nx * rootR,
-            anchorY - ny * rootR
-          );
-          ctx.closePath();
+          ctx.ellipse(anchorX + dx * 0.03, anchorY + dy * 0.03, rootR * 2.1, rootR * 0.65, Math.atan2(ny, nx), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(tx, ty, tipR, 0, Math.PI * 2);
           ctx.fill();
 
-          // Dense tight bundle ("aguda") of 14 stretched chewing-gum symbiote filaments
-          const spreadSpan = compact ? 15 : 22;
+          // 12 crisp separated stretched chewing-gum filaments bundled tightly together ("aguda")
+          const spreadSpan = compact ? 16 : 24;
           const midPoints: { x: number; y: number }[] = [];
           for (const th of THREAD_SEEDS) {
             const rootOff = th.rootSpread * spreadSpan;
@@ -203,9 +184,10 @@ export function VenomActionButton({
             const wave = Math.sin(t * th.speed + th.phase) * th.sway * smoothStrength;
             const wave2 = Math.cos(t * th.speed * 1.35 + th.phase) * (th.sway * 0.55) * smoothStrength;
 
-            const pinch1Off = rootOff * 0.54 + wave;
-            const pinch2Off = rootOff * 0.38 - wave2;
-            const tipOff = th.rootSpread * (compact ? 3.2 : 4.6);
+            // Gentle pinch (~0.62 -> ~0.50) keeps distinct background gaps visible between filaments!
+            const pinch1Off = rootOff * 0.68 + wave;
+            const pinch2Off = rootOff * 0.56 - wave2;
+            const tipOff = th.rootSpread * (compact ? 3.5 : 5.0);
 
             const c1x = anchorX + dx * th.p1 + nx * pinch1Off;
             const c1y = anchorY + dy * th.p1 + ny * pinch1Off;
@@ -216,8 +198,8 @@ export function VenomActionButton({
 
             midPoints.push({ x: (c1x + c2x) * 0.5, y: (c1y + c2y) * 0.5 });
 
-            ctx.strokeStyle = `rgba(3, 4, 6, ${Math.min(1, smoothStrength * 1.05)})`;
-            ctx.lineWidth = (compact ? th.width * 0.78 : th.width) * smoothStrength;
+            ctx.strokeStyle = `rgba(2, 3, 5, ${Math.min(1, smoothStrength * 1.05)})`;
+            ctx.lineWidth = (compact ? th.width * 0.85 : th.width) * smoothStrength;
             ctx.lineCap = "round";
             ctx.beginPath();
             ctx.moveTo(sx, sy);
@@ -225,37 +207,27 @@ export function VenomActionButton({
             ctx.stroke();
           }
 
-          // Cross-webbing fibers inside the tight gum bundle
-          for (let i = 0; i < midPoints.length - 2; i += 2) {
+          // Webbed chewing-gum cross-bridges jumping between strands inside the bundle
+          for (let i = 0; i < midPoints.length - 2; i += 3) {
             const a = midPoints[i];
             const b = midPoints[i + 2];
-            ctx.strokeStyle = `rgba(3, 4, 6, ${0.88 * smoothStrength})`;
-            ctx.lineWidth = (compact ? 1.0 : 1.4) * smoothStrength;
+            ctx.strokeStyle = `rgba(2, 3, 5, ${0.86 * smoothStrength})`;
+            ctx.lineWidth = (compact ? 0.85 : 1.1) * smoothStrength;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.quadraticCurveTo(midX, midY, b.x, b.y);
             ctx.stroke();
           }
 
-          // Tiny stretched gum droplets clinging tightly along the bundle
-          for (let i = 0; i < 4; i++) {
-            const frac = 0.24 + i * 0.18;
-            const gx = anchorX + dx * frac + nx * Math.sin(t * 0.0055 + i * 1.9) * (4.5 * smoothStrength);
-            const gy = anchorY + dy * frac + ny * Math.cos(t * 0.0055 + i * 1.9) * (4.5 * smoothStrength);
-            const gr = (compact ? 2.0 : 2.8) * smoothStrength;
-            ctx.fillStyle = "rgba(3, 4, 6, 0.98)";
+          // Tiny gum beads clinging onto stretched filaments
+          for (let i = 0; i < 3; i++) {
+            const mp = midPoints[(i * 4 + 1) % midPoints.length];
+            const gr = (compact ? 1.5 : 2.1) * smoothStrength;
+            ctx.fillStyle = "rgba(2, 3, 5, 0.98)";
             ctx.beginPath();
-            ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+            ctx.arc(mp.x, mp.y, gr, 0, Math.PI * 2);
             ctx.fill();
           }
-
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = `rgba(255, 255, 255, ${0.1 * smoothStrength})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(anchorX + dx * 0.18, anchorY + dy * 0.18);
-          ctx.quadraticCurveTo(midX, midY, tx - nx * 1.5, ty - ny * 1.5);
-          ctx.stroke();
 
           ctx.fillStyle = `rgba(255, 255, 255, ${0.22 * smoothStrength})`;
           ctx.beginPath();
