@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 import {
   downloadPersonalBot,
-  downloadStandaloneWizard,
   getManifest,
   type Manifest,
 } from "./download";
@@ -39,6 +38,8 @@ import { RadialShareMenu } from "./components/RadialShareMenu";
 
 const GITHUB_REPO_URL = "https://github.com/yosef-chadad/mailai";
 const GITHUB_PROFILE_URL = "https://github.com/yosef-chadad";
+const STANDALONE_WIZARD_URL =
+  "https://github.com/yosef-chadad/mailai/releases/download/v1.6.0/YosMailAI-Setup.exe";
 const SITE_URL = "https://yosmailai.vercel.app";
 
 const EXAMPLES = [
@@ -88,6 +89,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [copiedSample, setCopiedSample] = useState(false);
   const [statusNotice, setStatusNotice] = useState("");
+  const [readyExeUrl, setReadyExeUrl] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const creatorRef = useRef<HTMLElement>(null);
@@ -158,8 +160,9 @@ export default function Home() {
 
   const handlePersonalDownload = async (onProgress: (n: number) => void) => {
     setError("");
+    setReadyExeUrl("");
     try {
-      await downloadPersonalBot(
+      const url = await downloadPersonalBot(
         {
           activation_mode: activation,
           trigger_code: code,
@@ -168,25 +171,13 @@ export default function Home() {
         },
         onProgress
       );
+      setReadyExeUrl(url);
       setStatusNotice(
-        "קובץ ההתקנה האישי ירד בהצלחה! פתחו אותו, הכניסו סיסמת אפליקציה של Google ותוך דקה הבוט באוויר."
+        "קובץ ההתקנה האישי הוכן! אם ההורדה לא התחילה אוטומטית בדפדפן, לחצו על הקישור למטה."
       );
     } catch {
       setError("הורדת החבילה האישית נכשלה. ודא חיבור רשת ונסה שוב.");
       throw new Error("download failed");
-    }
-  };
-
-  const handleDirectWizardDownload = async (onProgress: (n: number) => void) => {
-    setError("");
-    try {
-      await downloadStandaloneWizard(onProgress);
-      setStatusNotice(
-        "אשף ההתקנה העצמאי (YosMailAI-Setup.exe) ירד למחשב! הריצו אותו והזינו את המייל והקוד ישירות בתוכנה."
-      );
-    } catch {
-      setError("הורדת האשף העצמאי נכשלה. נסה שוב בעוד רגע.");
-      throw new Error("wizard download failed");
     }
   };
 
@@ -251,8 +242,8 @@ export default function Home() {
             <div className="nav-desktop-actions">
               <VenomActionButton
                 compact
-                doneLabel="אשף ההורדה התחיל!"
-                onAction={handleDirectWizardDownload}
+                href={STANDALONE_WIZARD_URL}
+                doneLabel="האשף החל בהורדה!"
               >
                 <Download size={15} />
                 <span>הורד אשף (הזנה בתוכנה)</span>
@@ -307,11 +298,6 @@ export default function Home() {
         {/* HERO */}
         <section className="hero-section">
           <div className="hero-inner">
-            <div className="hero-kicker">
-              <span className="kicker-dot" aria-hidden="true" />
-              <span>עוזר AI אישי ל-Gmail על Windows 10 / 11</span>
-            </div>
-
             <YosMailLogo variant="hero" />
 
             <h1 className="hero-title">
@@ -339,8 +325,8 @@ export default function Home() {
               </VenomActionButton>
 
               <GooeyWizardButton
-                doneLabel="YosMailAI-Setup.exe ירד!"
-                onAction={handleDirectWizardDownload}
+                href={STANDALONE_WIZARD_URL}
+                doneLabel="YosMailAI-Setup.exe בהורדה!"
               >
                 <Download size={18} />
                 <span>הורד אשף עצמאי ({packageSize})</span>
@@ -547,8 +533,8 @@ export default function Home() {
 
                   <div className="builder-actions-row">
                     <VenomActionButton
-                      doneLabel="YosMailAI-Setup.exe הורד!"
-                      onAction={handleDirectWizardDownload}
+                      href={STANDALONE_WIZARD_URL}
+                      doneLabel="YosMailAI-Setup.exe בהורדה!"
                     >
                       <Download size={18} />
                       <span>הורד את האשף עכשיו ({packageSize})</span>
@@ -757,6 +743,15 @@ export default function Home() {
                 <div role="status" className="builder-alert is-ok">
                   <Check size={16} />
                   <span>{statusNotice}</span>
+                  {readyExeUrl && (
+                    <a
+                      href={readyExeUrl}
+                      download={exeFilename}
+                      className="btn-ghost-sm"
+                    >
+                      לחץ כאן להורדה ({exeFilename})
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -944,8 +939,8 @@ export default function Home() {
           <p>בחרו מסלול הגדרה והורידו את האשף המשודרג ל-Windows.</p>
           <div className="closing-actions">
             <VenomActionButton
-              doneLabel="YosMailAI-Setup.exe הורד!"
-              onAction={handleDirectWizardDownload}
+              href={STANDALONE_WIZARD_URL}
+              doneLabel="YosMailAI-Setup.exe בהורדה!"
             >
               <Sparkles size={17} />
               <span>הורד את YosmailAI! ({packageSize})</span>

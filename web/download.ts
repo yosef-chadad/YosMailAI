@@ -53,7 +53,7 @@ async function assembleCoreExe(progress: (n: number) => void): Promise<{ manifes
   return { manifest, core };
 }
 
-function triggerBlobDownload(blob: Blob, filename: string) {
+function triggerBlobDownload(blob: Blob, filename: string): string {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -61,13 +61,18 @@ function triggerBlobDownload(blob: Blob, filename: string) {
   document.body.append(a);
   a.click();
   a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 180000);
+  return url;
 }
 
 /**
- * Option 1: Downloads YosMailAI! pre-configured with website email/code/allowed-sender settings.
+ * Option 1: Downloads YosMailAI! pre-configured with website email/code/allowed-sender settings
+ * and returns the blob URL so Safari/Edge fallback anchors can trigger on tap.
  */
-export async function downloadPersonalBot(input: unknown, progress: (n: number) => void) {
+export async function downloadPersonalBot(
+  input: unknown,
+  progress: (n: number) => void
+): Promise<string> {
   const config = normalizePackageConfig(input);
   const { core } = await assembleCoreExe(progress);
   const data = configTrailer(config);
@@ -78,7 +83,7 @@ export async function downloadPersonalBot(input: unknown, progress: (n: number) 
     config.activation_mode === "sender"
       ? "YosMailAI-Personal.exe"
       : `YosMailAI-${config.trigger_code}.exe`;
-  triggerBlobDownload(blob, filename);
+  return triggerBlobDownload(blob, filename);
 }
 
 /**

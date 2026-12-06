@@ -1,44 +1,58 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Loader2 } from "lucide-react";
 
 interface GooeyWizardButtonProps {
-  onAction: (setProgress: (pct: number) => void) => Promise<void>;
+  href: string;
   children: ReactNode;
   doneLabel?: string;
   fullWidth?: boolean;
 }
 
 export function GooeyWizardButton({
-  onAction,
+  href,
   children,
-  doneLabel = "האשף הורד למחשב!",
+  doneLabel = "האשף ירד למחשב!",
   fullWidth = false,
 }: GooeyWizardButtonProps) {
   const [phase, setPhase] = useState<"idle" | "preparing" | "done">("idle");
   const [pct, setPct] = useState(0);
+  const timerRef = useRef<number | null>(null);
 
-  const run = async () => {
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearInterval(timerRef.current);
+    };
+  }, []);
+
+  const trigger = () => {
     if (phase === "preparing") return;
     setPhase("preparing");
-    setPct(6);
-    try {
-      await onAction((next) => setPct(next));
-      setPct(100);
-      setPhase("done");
-      window.setTimeout(() => {
-        setPhase("idle");
-        setPct(0);
-      }, 3200);
-    } catch {
-      setPhase("idle");
-      setPct(0);
-    }
+    setPct(12);
+    if (timerRef.current) window.clearInterval(timerRef.current);
+    let cur = 12;
+    timerRef.current = window.setInterval(() => {
+      cur += 22;
+      if (cur >= 100) {
+        if (timerRef.current) window.clearInterval(timerRef.current);
+        setPct(100);
+        setPhase("done");
+        window.setTimeout(() => {
+          setPhase("idle");
+          setPct(0);
+        }, 3200);
+      } else {
+        setPct(cur);
+      }
+    }, 85);
   };
 
   return (
-    <button
-      type="button"
-      onClick={run}
+    <a
+      href={href}
+      download=""
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={trigger}
       className={`gooey-btn is-${phase} ${fullWidth ? "is-full" : ""}`}
       aria-live="polite"
     >
@@ -54,7 +68,7 @@ export function GooeyWizardButton({
           <>
             <Loader2 size={17} className="spin-icon" />
             <span>
-              אורז את האשף... <bdi className="tabular">{pct}%</bdi>
+              מוריד את האשף... <bdi className="tabular">{pct}%</bdi>
             </span>
           </>
         )}
@@ -65,6 +79,6 @@ export function GooeyWizardButton({
           </>
         )}
       </span>
-    </button>
+    </a>
   );
 }
