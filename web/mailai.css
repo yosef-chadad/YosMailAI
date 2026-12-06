@@ -285,6 +285,7 @@ code {
   display: inline-flex;
   align-items: center;
   overflow: hidden;
+  flex-shrink: 0;
   max-width: 0;
   opacity: 0;
   transition: max-width 0.6s var(--ease-out), opacity 0.45s ease;
